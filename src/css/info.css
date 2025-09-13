@@ -71,3 +71,66 @@
 .bonus-info {
     margin-top: 20px;
 }
+
+@media (max-width: 768px) {
+    .container {
+      padding: 10px;
+      align-items: flex-start;
+    }
+  
+    .teacher-info-box {
+      width: 100%;
+      max-height: none;
+      padding: 15px;
+      border-radius: 10px;
+      margin-top: 20px;
+      box-sizing: border-box;
+    }
+  
+    .add-teacher {
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 10px 15px;
+      margin: -15px -15px 15px -15px;
+    }
+  
+    .add-teacher h2 {
+      font-size: 20px;
+      margin-bottom: 5px;
+    }
+  
+    .add-teacher button {
+      align-self: flex-end;
+      font-size: 16px;
+    }
+  
+    .flex {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+  
+    .flex img {
+      float: none;
+      width: 100%;
+      max-width: 200px;
+      margin: 0 0 15px 0;
+      border-radius: 8px;
+    }
+  
+    .main-info p {
+      font-size: 14px;
+      line-height: 1.4;
+    }
+  
+    .bonus-info {
+      font-size: 14px;
+      text-align: center;
+    }
+  
+    .align-left {
+      text-align: center;
+    }
+  }
+  
