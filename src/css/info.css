@@ -1,0 +1,136 @@
+.container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.4);
+    display: flex;
+    justify-content: center;
+    align-items: center; 
+    z-index: 1000;
+    font-family: sans-serif;
+    padding: 20px; 
+    box-sizing: border-box;
+}
+
+.teacher-info-box {
+    background: white;
+    border-radius: 10px;
+    max-width: 600px;
+    width: 100%;
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
+    padding: 20px;
+    max-height: 90vh;
+    box-sizing: border-box;
+}
+
+
+.add-teacher {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 3px 20px;
+    background-color: #373434;
+    border-radius: 6px 6px 0 0;
+    margin: -20px -20px 20px -20px; 
+}
+
+.add-teacher h2 {
+    color: white;
+    margin: 0;
+}
+
+.add-teacher button {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: white;
+    font-size: 18px;
+}
+
+.flex {
+    overflow: hidden; 
+    margin-bottom: 20px;
+  }
+  
+.flex img {
+    float: left;
+    width: 150px;
+    margin-right: 20px;
+    object-fit: cover;
+  }
+  
+.main-info p {
+    margin: 2px 0;
+    line-height: 1.2;
+  }
+  
+  
+
+.bonus-info {
+    margin-top: 20px;
+}
+
+@media (max-width: 768px) {
+    .container {
+      padding: 10px;
+      align-items: flex-start;
+    }
+  
+    .teacher-info-box {
+      width: 100%;
+      max-height: none;
+      padding: 15px;
+      border-radius: 10px;
+      margin-top: 20px;
+      box-sizing: border-box;
+    }
+  
+    .add-teacher {
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 10px 15px;
+      margin: -15px -15px 15px -15px;
+    }
+  
+    .add-teacher h2 {
+      font-size: 20px;
+      margin-bottom: 5px;
+    }
+  
+    .add-teacher button {
+      align-self: flex-end;
+      font-size: 16px;
+    }
+  
+    .flex {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+  
+    .flex img {
+      float: none;
+      width: 100%;
+      max-width: 200px;
+      margin: 0 0 15px 0;
+      border-radius: 8px;
+    }
+  
+    .main-info p {
+      font-size: 14px;
+      line-height: 1.4;
+    }
+  
+    .bonus-info {
+      font-size: 14px;
+      text-align: center;
+    }
+  
+    .align-left {
+      text-align: center;
+    }
+  }
+  
