@@ -2,11 +2,13 @@
   "name": "lab_boilerplate",
   "description": "",
   "main": "./src/index.js",
+  "type": "module",
   "scripts": {
     "start": "node express.js",
     "build": "rm -f build && cross-env NODE_ENV=production webpack --progress",
     "lint": "eslint src/js",
     "stylelint": "stylelint src/css"
+    
   },
   "devDependencies": {
     "@babel/core": "^7.9.6",
