@@ -110,7 +110,7 @@ nav a:hover {
   color: #f15541;
 }
 
-.add-teacher {
+.add-teacher-btn {
   background-color: white;
   color: #f88a7e;
   border-radius: 4px;
@@ -119,7 +119,7 @@ nav a:hover {
   padding: 10px 20px;
 }
 
-.add-teacher:hover {
+.add-teacher-btn:hover {
   background-color: #f75c48;
   color: white;
 }
@@ -156,10 +156,11 @@ flex-wrap: wrap;
 }
 
 .teachers-list {
-  gap: 50px;
-  margin-left: 30px;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr); 
+  gap: 25px;
+  margin: 30px auto;
+  justify-items: center; 
 }
 
 .teacher-pic {
@@ -168,36 +169,86 @@ flex-wrap: wrap;
   width: 120px;
   height: 120px;
   border: 3px solid #f88a7e;
+  position: relative;
 }
 
 .teacher-pic img {
-  height: 120px;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   border-radius: 50%;
-  width: 120px;
+  transition: transform 0.3s ease-in-out;
+  transform: scale(1);
+}
+
+.teacher-pic:hover img {
+  transform: scale(1.15);
 }
 
 .teacher-pic:hover {
-  cursor: pointer;
-  border: 3px solid #f15541;
+ cursor: pointer;
+ border: 3px solid #f15541; }
+
+ .teacher-card {
+  position: relative; 
 }
 
+.teacher-card {
+  .teachers-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 25px; 
+    margin: 30px auto;
+    justify-items: center; 
+  }
+  
+}
+.teacher-card:hover {
+cursor: pointer;
+}
+.teacher-card h3,
+.teacher-card p {
+  margin: 6px 0;
+  white-space: nowrap;      
+  overflow: hidden;         
+  text-overflow: ellipsis;   
+  max-width: 100%;           
+}
+
+.star {
+  position: absolute;
+  top: 10px;
+  left: 100px;
+  width: 20px;
+  height: 20px;
+  color: gray; 
+  font-size: 30px;
+  pointer-events: auto; 
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.star.active {
+  color: gold; 
+}
+
+
+
 .initials-avatar {
-  color: #f88a7e;
-  width: 120px;
-  font-weight: bold;
-  height: 120px;
-  background-color: white;
-  border-radius: 50%;
+  width: 100%;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 32px;
-  border: 3px solid #f88a7e;
+  color: #f88a7e;
+  background-color: white;
 }
+
 
 .initials-avatar:hover {
   cursor: pointer;
-  border: 3px solid #f15541;
+  border:  #f15541;
 }  
 
 .statistics {
@@ -304,6 +355,7 @@ border-radius: 5px;
   width: 150px;
   flex: 0 0 auto;
   text-align: center; 
+  margin-right: 30px;
 }
 
 .favorite-teachers .teacher-card {
