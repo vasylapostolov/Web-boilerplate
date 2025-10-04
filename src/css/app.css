@@ -251,6 +251,20 @@ cursor: pointer;
   border:  #f15541;
 }  
 
+.next-page{
+  background-color: white;
+  color: #f88a7e;
+  border-radius: 4px;
+  border: 1px solid #f88a7e;
+  cursor: pointer;
+  padding: 10px 20px;
+}
+
+.next-page:hover{
+  background-color: #f75c48;
+  color: white;
+}
+
 .statistics {
   margin-top: 50px;
 }

@@ -1,13 +1,35 @@
-import { validUsers as teachers } from "./task2.js";
+let teachers = [];
+let filteredTeachers = [];
+let page = 1;
 
+let currentTablePage = 1;
+const rowsPerPage = 10;
 
-teachers.forEach(t => {
-    if (t.favorite === undefined) {
-        t.favorite = Math.random() < 0.3;
-    }
-});
+//Завантаження користувачів
+async function fetchTeachers(count = 50, append = false) {
+    const res = await fetch(`https://randomuser.me/api/?results=${count}&page=${page}`);
+    const data = await res.json();
 
+    const newTeachers = data.results.map(u => ({
+        full_name: `${u.name.first} ${u.name.last}`,
+        course: ["Math", "English", "Chemistry", "History", "Physics"][Math.floor(Math.random() * 5)],
+        country: u.location.country,
+        city: u.location.city,
+        email: u.email,
+        phone: u.phone,
+        age: u.dob.age,
+        gender: u.gender === "male" ? "Male" : "Female",
+        picture_large: u.picture.large,
+        note: "",
+        favorite: Math.random() < 0.3
+    }));
 
+    teachers = append ? [...teachers, ...newTeachers] : newTeachers;
+    filteredTeachers = [...teachers];
+    updateAll();
+}
+
+//DOM
 const countryFilter = document.getElementById("country-filter");
 const ageFilter = document.getElementById("age-filter");
 const sexFilter = document.getElementById("sex-filter");
@@ -17,9 +39,9 @@ const searchInput = document.querySelector(".search input");
 
 const container = document.querySelector(".teachers-list");
 const tableBody = document.querySelector(".statistics tbody");
-const favoritesTrack = document.querySelector(".favorites .carousel-track");
+const pagesContainer = document.querySelector(".pages");
 
-//Popup для інформації про викладача
+//Popup інформації
 const popup = document.getElementById("teacherInfoPopup");
 const closeBtn = popup.querySelector(".close");
 
@@ -49,7 +71,7 @@ popup.addEventListener("click", (e) => {
     }
 });
 
-//Popup для додавання викладача
+//Popup додавання
 const addPopup = document.querySelector(".add-teacher-form");
 const openAddBtn = document.querySelector(".add-teacher-btn");
 const closeAddBtn = addPopup.querySelector(".close");
@@ -72,48 +94,61 @@ addPopup.parentElement.addEventListener("click", e => {
 });
 
 //Рендер карток
-let filteredTeachers = [...teachers];
-
 function renderTeachers(users) {
-    container.innerHTML = "";
-    users.forEach(user => {
-        const card = document.createElement("div");
-        card.classList.add("teacher-card");
-        card.innerHTML = `
-            <div class="teacher-pic">
-                ${user.picture_large 
-                    ? `<img src="${user.picture_large}" alt="${user.full_name}">`
-                    : `<div class="initials-avatar">${user.full_name.split(" ").map(n => n[0]).join("")}</div>`}
-            </div>
-            <h3>${user.full_name.replace(" ", "<br>")}</h3>
-            <p>${user.course}</p>
-            <p>${user.country}</p>
-        `;
+  container.innerHTML = "";
+  users.forEach(user => {
+      const card = document.createElement("div");
+      card.classList.add("teacher-card");
+      card.dataset.id = user.full_name;
 
-        // Додаємо зірочку
-        const star = document.createElement("span");
-        star.classList.add("star");
-        star.textContent = "★";
-        if(user.favorite) star.classList.add("active"); 
-        card.appendChild(star);
-
-        // Подія на зірочку
-        star.addEventListener("click", (e) => {
-            e.stopPropagation();
-            user.favorite = !user.favorite;
-            star.classList.toggle("active");
-            updateAll();
-        });
-
-        card.addEventListener("click", () => showTeacherInfo(user));
-        container.appendChild(card);
-    });
+      card.innerHTML = `
+          <div class="teacher-pic">
+              ${user.picture_large 
+                  ? `<img src="${user.picture_large}" alt="${user.full_name}">`
+                  : `<div class="initials-avatar">${user.full_name.split(" ").map(n => n[0]).join("")}</div>`}
+          </div>
+          <h3>${user.full_name.replace(" ", "<br>")}</h3>
+          <p>${user.course}</p>
+          <p>${user.country}</p>
+          <span class="star ${user.favorite ? "active" : ""}">★</span>
+      `;
+      container.appendChild(card);
+  });
 }
 
-//Рендер таблиці
+container.addEventListener("click", (e) => {
+  const card = e.target.closest(".teacher-card");
+  if (!card) return;
+
+  const teacher = filteredTeachers.find(t => t.full_name === card.dataset.id);
+  if (!teacher) return;
+
+  //Якщо клік на фото
+  if (e.target.closest(".teacher-pic")) {
+      showTeacherInfo(teacher);
+      return;
+  }
+
+  //Якщо клік на зірочку
+  if (e.target.classList.contains("star")) {
+      teacher.favorite = !teacher.favorite;
+      updateAll();
+      return;
+  }
+});
+
+//Рендер таблиці з пагінацією
 function renderTable(data) {
     tableBody.innerHTML = "";
-    data.forEach(t => {
+
+    const totalPages = Math.ceil(data.length / rowsPerPage);
+    if (currentTablePage > totalPages) currentTablePage = totalPages || 1;
+
+    const start = (currentTablePage - 1) * rowsPerPage;
+    const end = start + rowsPerPage;
+    const pageData = data.slice(start, end);
+
+    pageData.forEach(t => {
         const tr = document.createElement("tr");
         tr.innerHTML = `
             <td>${t.full_name}</td>
@@ -124,48 +159,90 @@ function renderTable(data) {
         `;
         tableBody.appendChild(tr);
     });
+
+    renderPagination(totalPages);
 }
 
-//Рендер Favorites
+function renderPagination(totalPages) {
+    pagesContainer.innerHTML = "";
+
+    for (let i = 1; i <= totalPages; i++) {
+        const link = document.createElement("a");
+        link.href = "#";
+        link.textContent = i;
+        if (i === currentTablePage) link.classList.add("active");
+        link.addEventListener("click", e => {
+            e.preventDefault();
+            currentTablePage = i;
+            renderTable(filteredTeachers);
+        });
+        pagesContainer.appendChild(link);
+    }
+}
+
+//Favorites
+const favoritesContainer = document.querySelector(".favorites-list");
+const favoritesTrack = favoritesContainer.querySelector(".carousel-track");
+const leftArrow = favoritesContainer.querySelector(".left-arrow");
+const rightArrow = favoritesContainer.querySelector(".right-arrow");
+const scrollAmount = 300;
+
 function renderFavorites(users) {
-  favoritesTrack.innerHTML = "";
-  const favorites = users.filter(t => t.favorite);
+    favoritesTrack.innerHTML = "";
+    const favorites = users.filter(t => t.favorite);
 
-  if (favorites.length === 0) {
-      favoritesTrack.innerHTML = `<p>No favorite teachers yet.</p>`;
-      return;
-  }
+    if (favorites.length === 0) {
+        favoritesTrack.innerHTML = `<p>No favorite teachers yet.</p>`;
+        return;
+    }
 
-  favorites.forEach(user => {
-      const card = document.createElement("div");
-      card.classList.add("favorite-teachers");
-      card.innerHTML = `
-          <div class="teacher-card">
-              <div class="teacher-pic">
-                  ${user.picture_large 
-                      ? `<img src="${user.picture_large}" alt="${user.full_name}">`
-                      : `<div class="initials-avatar">${user.full_name.split(" ").map(n => n[0]).join("")}</div>`}
-              </div>
-              <h3>${user.full_name}</h3>
-              <p>${user.country}</p>
-              <span class="star ${user.favorite ? "active" : ""}">★</span>
-          </div>
-      `;
+    favorites.forEach(user => {
+        const card = document.createElement("div");
+        card.classList.add("favorite-teachers");
+        card.dataset.id = user.full_name;
 
-      const favStar = card.querySelector(".star");
-      favStar.addEventListener("click", (e) => {
-          e.stopPropagation();
-          user.favorite = !user.favorite;
-          updateAll();
-      });
+        card.innerHTML = `
+            <div class="teacher-card">
+                <div class="teacher-pic">
+                    ${user.picture_large 
+                        ? `<img src="${user.picture_large}" alt="${user.full_name}">`
+                        : `<div class="initials-avatar">${user.full_name.split(" ").map(n => n[0]).join("")}</div>`}
+                </div>
+                <h3>${user.full_name.replace(" ", "<br>")}</h3>
+                <p>${user.country}</p>
+                <span class="star ${user.favorite ? "active" : ""}">★</span>
+            </div>
+        `;
+        favoritesTrack.appendChild(card);
+    });}
 
-      
-      card.addEventListener("click", () => showTeacherInfo(user));
 
-      favoritesTrack.appendChild(card);
-  });
-}
+favoritesContainer.addEventListener("click", (e) => {
+    const card = e.target.closest(".favorite-teachers");
+    if (!card) return;
 
+    const teacher = filteredTeachers.find(t => t.full_name === card.dataset.id);
+    if (!teacher) return;
+
+    if (e.target.classList.contains("star")) {
+        teacher.favorite = !teacher.favorite;
+        updateAll();
+        return;
+    }
+
+    if (e.target.closest(".teacher-pic")) {
+        showTeacherInfo(teacher);
+    }
+});
+
+
+
+leftArrow.addEventListener("click", () => {
+    favoritesTrack.scrollBy({ left: -scrollAmount, behavior: "smooth" });
+});
+rightArrow.addEventListener("click", () => {
+    favoritesTrack.scrollBy({ left: scrollAmount, behavior: "smooth" });
+});
 
 //Фільтри та пошук
 function filterTeachers() {
@@ -195,6 +272,7 @@ function filterTeachers() {
         );
     }
 
+    currentTablePage = 1;
     updateAll();
 }
 
@@ -213,19 +291,13 @@ headers.forEach(header => {
 
         sortDirection[sortKey] = !sortDirection[sortKey];
 
-        const sorted = [...filteredTeachers].sort((a, b) => {
+        filteredTeachers.sort((a, b) => {
             let valA, valB;
             switch(sortKey) {
                 case "name": valA = a.full_name; valB = b.full_name; break;
                 case "subject": valA = a.course; valB = b.course; break;
-                case "age":
-                valA = Number(a.age) || 0;
-                valB = Number(b.age) || 0;
-                break;
-                case "gender":
-                valA = a.gender || "";
-                valB = b.gender || "";
-                break;
+                case "age": valA = a.age; valB = b.age; break;
+                case "gender": valA = a.gender; valB = b.gender; break;
                 case "country": valA = a.country; valB = b.country; break;
                 default: valA = ""; valB = ""; 
             }
@@ -236,7 +308,8 @@ headers.forEach(header => {
             }
         });
 
-        renderTable(sorted);
+        currentTablePage = 1;
+        renderTable(filteredTeachers);
     });
 });
 
@@ -260,6 +333,7 @@ addPopup.addEventListener("submit", e => {
     };
     teachers.push(newTeacher);
     filteredTeachers = [...teachers];
+    currentTablePage = 1;
     updateAll();
     addPopup.reset();
     addPopup.parentElement.style.display = "none";
@@ -276,6 +350,13 @@ function calculateAge(birthDate) {
     return age;
 }
 
+
+
+document.querySelector(".next-page")?.addEventListener("click", () => {
+    page++;
+    fetchTeachers(10, true);
+});
+
 //Оновлення
 function updateAll() {
     renderTeachers(filteredTeachers);
@@ -283,5 +364,5 @@ function updateAll() {
     renderFavorites(filteredTeachers);
 }
 
-//Початковий рендер
-updateAll();
+
+fetchTeachers();
