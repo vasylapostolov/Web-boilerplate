@@ -8,8 +8,7 @@
     "build": "rm -f build && cross-env NODE_ENV=production webpack --progress",
     "lint": "eslint src/js",
     "stylelint": "stylelint src/css",
-    "start:json": "json-server --watch db.json --port 3000"
-
+    "start:server": "json-server --watch db.json --port 3000"
   },
   "devDependencies": {
     "@babel/core": "^7.9.6",

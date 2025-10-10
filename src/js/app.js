@@ -10,24 +10,114 @@ async function fetchTeachers(count = 50, append = false) {
     const res = await fetch(`https://randomuser.me/api/?results=${count}&page=${page}`);
     const data = await res.json();
 
-    const newTeachers = data.results.map(u => ({
-        full_name: `${u.name.first} ${u.name.last}`,
-        course: ["Math", "English", "Chemistry", "History", "Physics"][Math.floor(Math.random() * 5)],
-        country: u.location.country,
-        city: u.location.city,
-        email: u.email,
-        phone: u.phone,
-        age: u.dob.age,
-        gender: u.gender === "male" ? "Male" : "Female",
-        picture_large: u.picture.large,
-        note: "",
-        favorite: Math.random() < 0.3
+const courses = ["Math", "English", "Chemistry", "History", "Physics"];
+
+const newTeachers = _.map(data.results, u => ({
+    full_name: `${u.name.first} ${u.name.last}`,
+    course: _.sample(courses), // вибір випадкового курсу
+    country: u.location.country,
+    city: u.location.city,
+    email: u.email,
+    phone: u.phone,
+    age: u.dob.age,
+    birthDate: u.dob.date,
+    gender: _.upperFirst(u.gender), 
+    picture_large: u.picture.large,
+    note: "",
+    favorite: _.random(1) === 0, // 30% випадкових
+    location: u.location //  додаємо
     }));
 
     teachers = append ? [...teachers, ...newTeachers] : newTeachers;
     filteredTeachers = [...teachers];
     updateAll();
 }
+
+document.querySelectorAll(".chart-controls button").forEach(btn => {
+    btn.addEventListener("click", () => {
+        renderStatsChart(filteredTeachers, btn.dataset.type);
+    });
+});
+
+let statsChart;
+let currentStatType = "course"; // початковий режим
+
+function renderStatsChart(users, type = currentStatType) {
+    currentStatType = type; // зберігаємо вибір користувача
+
+    const setting = document.getElementById('statsChart').getContext('2d');
+    let labels = [];
+    let counts = {};
+
+    switch (type) {
+        case "course":
+            users.forEach(u => {
+                counts[u.course] = (counts[u.course] || 0) + 1;
+            });
+            break;
+
+        case "country":
+            users.forEach(u => {
+                counts[u.country] = (counts[u.country] || 0) + 1;
+            });
+            break;
+
+        case "gender":
+            users.forEach(u => {
+                counts[u.gender] = (counts[u.gender] || 0) + 1;
+            });
+            break;
+
+        case "age": 
+            users.forEach(u => {
+                let group;
+                if (u.age < 30) group = "18-29";
+                else if (u.age < 50) group = "30-49";
+                else group = "50+";
+                counts[group] = (counts[group] || 0) + 1;
+            });
+            break;
+    }
+
+    labels = Object.keys(counts);
+
+    const data = {
+        labels: labels,
+        datasets: [{
+            label: 'Teachers',
+            data: Object.values(counts),
+            backgroundColor: [
+                'red',
+                'green',
+                'blue',
+                'yellow',
+                'purple',
+                'orange'
+            ]
+        }]
+    };
+
+    const config = {
+        type: 'pie',
+        data: data,
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { position: 'bottom' },
+                title: {
+                    display: true,
+                    text: `Teachers by ${type.charAt(0).toUpperCase() + type.slice(1)}`
+                }
+            }
+        }
+    };
+
+    if (statsChart) {
+        statsChart.destroy(); // знищуємо попередній графік
+    }
+    statsChart = new Chart(setting, config);
+}
+
 
 //DOM
 const countryFilter = document.getElementById("country-filter");
@@ -51,12 +141,37 @@ function showTeacherInfo(teacher) {
     document.getElementById("popupCourse").textContent = teacher.course;
     document.getElementById("popupPlace").textContent = teacher.city ? `${teacher.city}, ${teacher.country}` : teacher.country;
     document.getElementById("popupAgeGender").textContent = `${teacher.age} y.o., ${teacher.gender}`;
+    document.getElementById("popupNextBirthday").textContent = daysToNextBirthday(teacher.birthDate);
     document.getElementById("popupEmail").textContent = teacher.email || "N/A";
     document.getElementById("popupPhone").textContent = teacher.phone || "N/A";
     document.getElementById("popupNotes").textContent = teacher.note || "";
 
+
     popup.style.display = "flex";
     document.body.style.overflow = "hidden";
+
+    if (teacher.location) {
+  if (window._map) {
+    window._map.remove(); // видаляємо попередню карту
+  }
+
+  window._map = L.map('popupMap').setView(
+    [teacher.location.coordinates.latitude, teacher.location.coordinates.longitude],
+    10
+  );
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(window._map);
+
+  L.marker([
+    teacher.location.coordinates.latitude,
+    teacher.location.coordinates.longitude
+  ])
+    .addTo(window._map)
+    .bindPopup(teacher.full_name);
+}
+
 }
 
 closeBtn.addEventListener("click", () => {
@@ -137,48 +252,7 @@ container.addEventListener("click", (e) => {
   }
 });
 
-//Рендер таблиці з пагінацією
-function renderTable(data) {
-    tableBody.innerHTML = "";
 
-    const totalPages = Math.ceil(data.length / rowsPerPage);
-    if (currentTablePage > totalPages) currentTablePage = totalPages || 1;
-
-    const start = (currentTablePage - 1) * rowsPerPage;
-    const end = start + rowsPerPage;
-    const pageData = data.slice(start, end);
-
-    pageData.forEach(t => {
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-            <td>${t.full_name}</td>
-            <td>${t.course}</td>
-            <td>${t.age}</td>
-            <td>${t.gender}</td>
-            <td>${t.country}</td>
-        `;
-        tableBody.appendChild(tr);
-    });
-
-    renderPagination(totalPages);
-}
-
-function renderPagination(totalPages) {
-    pagesContainer.innerHTML = "";
-
-    for (let i = 1; i <= totalPages; i++) {
-        const link = document.createElement("a");
-        link.href = "#";
-        link.textContent = i;
-        if (i === currentTablePage) link.classList.add("active");
-        link.addEventListener("click", e => {
-            e.preventDefault();
-            currentTablePage = i;
-            renderTable(filteredTeachers);
-        });
-        pagesContainer.appendChild(link);
-    }
-}
 
 //Favorites
 const favoritesContainer = document.querySelector(".favorites-list");
@@ -255,22 +329,17 @@ function filterTeachers() {
 
     filteredTeachers = [...teachers];
 
-    if (country) filteredTeachers = filteredTeachers.filter(t => t.country === country);
-    if (age) {
-        const [minAge, maxAge] = age.split("-").map(Number);
-        filteredTeachers = filteredTeachers.filter(t => t.age >= minAge && t.age <= maxAge);
-    }
-    if (sex) filteredTeachers = filteredTeachers.filter(t => t.gender === sex);
-    if (onlyFavorites) filteredTeachers = filteredTeachers.filter(t => t.favorite);
-    if (onlyPhoto) filteredTeachers = filteredTeachers.filter(t => t.picture_large);
-
-    if (search) {
-        filteredTeachers = filteredTeachers.filter(t => 
-            t.full_name.toLowerCase().includes(search) ||
-            (t.note && t.note.toLowerCase().includes(search)) ||
-            t.age.toString().includes(search)
-        );
-    }
+    filteredTeachers = _.filter(teachers, t => {
+        return (!country || t.country === country) &&
+               (!age || (t.age >= _.toNumber(age.split("-")[0]) && t.age <= _.toNumber(age.split("-")[1]))) &&
+               (!sex || t.gender === sex) &&
+               (!onlyFavorites || t.favorite) &&
+               (!onlyPhoto || t.picture_large) &&
+               (!search || t.full_name.toLowerCase().includes(search) || 
+                          (t.note && t.note.toLowerCase().includes(search)) ||
+                          t.age.toString().includes(search));
+    });
+    
 
     currentTablePage = 1;
     updateAll();
@@ -279,67 +348,51 @@ function filterTeachers() {
 [countryFilter, ageFilter, sexFilter, favoriteFilter, photoFilter].forEach(el => el.addEventListener("change", filterTeachers));
 searchInput.addEventListener("input", filterTeachers);
 
-//Сортування таблиці
-const table = document.querySelector(".statistics table");
-const headers = table.querySelectorAll("th");
-let sortDirection = {};
-
-headers.forEach(header => {
-    header.addEventListener("click", () => {
-        const sortKey = header.dataset.sort;
-        if (!sortKey) return;
-
-        sortDirection[sortKey] = !sortDirection[sortKey];
-
-        filteredTeachers.sort((a, b) => {
-            let valA, valB;
-            switch(sortKey) {
-                case "name": valA = a.full_name; valB = b.full_name; break;
-                case "subject": valA = a.course; valB = b.course; break;
-                case "age": valA = a.age; valB = b.age; break;
-                case "gender": valA = a.gender; valB = b.gender; break;
-                case "country": valA = a.country; valB = b.country; break;
-                default: valA = ""; valB = ""; 
-            }
-            if(typeof valA === "string") {
-                return sortDirection[sortKey] ? valA.localeCompare(valB) : valB.localeCompare(valA);
-            } else {
-                return sortDirection[sortKey] ? valA - valB : valB - valA;
-            }
-        });
-
-        currentTablePage = 1;
-        renderTable(filteredTeachers);
-    });
-});
-
 //Додавання нового викладача
-addPopup.addEventListener("submit", e => {
-    e.preventDefault();
-    const formData = new FormData(addPopup);
-    const newTeacher = {
-        full_name: formData.get("name"),
-        course: formData.get("specialty"),
-        country: formData.get("country"),
-        city: formData.get("city") || "",
-        email: formData.get("email") || "",
-        phone: formData.get("phone") || "",
-        age: calculateAge(formData.get("birth")),
-        gender: formData.get("sex"),
-        color: formData.get("color"),
-        note: formData.get("notes"),
-        favorite: false,
-        picture_large: null
-    };
-    teachers.push(newTeacher);
-    filteredTeachers = [...teachers];
-    currentTablePage = 1;
-    updateAll();
-    addPopup.reset();
-    addPopup.parentElement.style.display = "none";
-    document.body.style.overflow = "";
+addPopup.addEventListener("submit", async e => {
+  e.preventDefault();
+
+  const formData = new FormData(addPopup);
+  const newTeacher = {
+      full_name: formData.get("name"),
+      course: formData.get("specialty"),
+      country: formData.get("country"),
+      city: formData.get("city") || "",
+      email: formData.get("email") || "",
+      phone: formData.get("phone") || "",
+      age: calculateAge(formData.get("birth")),
+      gender: formData.get("sex"),
+      color: formData.get("color"),
+      note: formData.get("notes"),
+      favorite: false,
+      picture_large: null
+  };
+
+//Валідація через Lodash
+if (_.isEmpty(newTeacher.full_name)) {
+    alert("Enter teacher name");
+    return; 
+}
+if (!_.isNumber(newTeacher.age) || newTeacher.age <= 0) {
+    alert("Enter valid age");
+    return;
+}
+if (_.isEmpty(newTeacher.course)) {
+    alert("Select a course");
+    return;
+}
+
+  teachers.push(newTeacher);
+  filteredTeachers = [...teachers];
+  updateAll();
+  addPopup.reset();
+  addPopup.parentElement.style.display = "none";
+  document.body.style.overflow = "";
+
+
 });
 
+//норм
 function calculateAge(birthDate) {
     if (!birthDate) return 0;
     const birth = new Date(birthDate);
@@ -351,7 +404,93 @@ function calculateAge(birthDate) {
 }
 
 
+//норм
+function daysToNextBirthday(birthDate) {
+    if (!birthDate) return "N/A";
 
+    const now = dayjs();
+    let nextBirthday = dayjs(birthDate).year(now.year());
+
+    // Якщо день народження цього року вже пройшов — додаємо 1 рік
+    if (nextBirthday.isBefore(now, 'day')) {
+        nextBirthday = nextBirthday.add(1, 'year');
+    }
+
+    const diff = nextBirthday.diff(now, 'day');
+    return `${diff} day(s) until next birthday`;
+}
+
+
+
+let task5;
+
+function renderTask5(data, mode = "countries") {
+  const task5Container = document.getElementById("task5Container");
+  if (!task5Container) return;
+
+  const task5Data = data.map(t => ({
+    Name: t.full_name,
+    Course: t.course,
+    Age: t.age,
+    Gender: t.gender,
+    Country: t.country,
+    City: t.city,
+    Favorite: t.favorite ? "Yes" : "No"
+  }));
+
+  // Конфіг для різних режимів
+  let reportConfig;
+  if (mode === "countries") {
+    reportConfig = {
+      dataSource: { data: task5Data },
+      slice: {
+        rows: [{ uniqueName: "Country" }],
+        measures: [{ uniqueName: "Name", aggregation: "count", caption: "Кількість викладачів" }]
+      },
+      options: {
+        grid: { type: "classic" }
+      }
+    };
+  } else if (mode === "flat") {
+    reportConfig = {
+      dataSource: { data: task5Data },
+      slice: {},
+      options: {
+        grid: { type: "flat" } 
+      },
+      localization: {
+        fields: {
+          Name: "Ім’я",
+          Course: "Спеціальність",
+          Age: "Вік",
+          Gender: "Стать",
+          Country: "Країна",
+          City: "Місто",
+          Favorite: "Улюблений"
+        }
+      }
+    };
+  }
+
+  if (!task5) {
+    task5 = new WebDataRocks({
+      container: task5Container,
+      toolbar: true,
+      report: reportConfig
+    });
+  } else {
+    task5.setReport(reportConfig);
+  }
+}
+//Перемикання між task5-режимами
+document.getElementById("showCountries")?.addEventListener("click", () => {
+    renderTask5(filteredTeachers, "countries");
+  });
+  
+  document.getElementById("showFlat")?.addEventListener("click", () => {
+    renderTask5(filteredTeachers, "flat");
+  });
+  
 document.querySelector(".next-page")?.addEventListener("click", () => {
     page++;
     fetchTeachers(10, true);
@@ -360,8 +499,9 @@ document.querySelector(".next-page")?.addEventListener("click", () => {
 //Оновлення
 function updateAll() {
     renderTeachers(filteredTeachers);
-    renderTable(filteredTeachers);
     renderFavorites(filteredTeachers);
+    renderStatsChart(filteredTeachers);
+    renderTask5(filteredTeachers, "flat");
 }
 
 

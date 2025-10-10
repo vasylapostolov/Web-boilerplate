@@ -7,6 +7,14 @@
     <link rel="stylesheet" href="./css/app.css">
     <link rel="stylesheet" href="./css/add.css">
     <link rel="stylesheet" href="./css/info.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.webdatarocks.com/latest/webdatarocks.min.css" />
+    <script src="https://cdn.webdatarocks.com/latest/webdatarocks.toolbar.min.js"></script>
+    <script src="https://cdn.webdatarocks.com/latest/webdatarocks.js"></script>
 
     <script src="./js/app.js" type="module" defer></script>
 
@@ -82,35 +90,35 @@
       <button class="next-page">More</button>
    </section>
 
-   <section class="statistics">
-      <h2>Statistics</h2>
-      <table>
-         <thead>
-         <tr>
-            <th data-sort="name">Name</th>
-            <th data-sort="subject">Specialty</th>
-            <th data-sort="age">Age</th>
-            <th data-sort="gender">Gender</th>
-            <th data-sort="country">Nationality</th>
-         </tr>
-         </thead>
+   
+  <section class="statistics">
+  <h2>Statistics</h2>
 
-         <tbody>
-            
-         </tbody>
-      </table>
-
-
-      <div class="pages">
-         <a href="#">1</a>
-         <a href="#">2</a>
-         <a href="#">3</a>
-         <a href="#">...Last</a>
-     </div>
-
-
+   <!-- Контейнер для різних відображень -->
+   <div class="stats-views">
+     <!-- Chart -->
+     <div id="chartView" class="stats-view">
+      <div class="chart-wrapper">
+         <canvas id="statsChart" ></canvas>
+      </div>
+      <div class="chart-controls">
+        <button data-type="course">By Courses</button>
+        <button data-type="country">By Country</button>
+        <button data-type="gender">By Gender</button>
+        <button data-type="age">By Age</button>
+      </div>
+    </div>
+      
+    <div id="task5Container"></div>
+      <div class="task5-controls">
+         <button id="showCountries">Звіт за країнами</button>
+         <button id="showFlat">Плоска таблиця</button>
+      </div>
+   </div>
    </section>
 
+
+ 
       <section class="favorites">
          <h2>Favorites</h2>
          <div class="favorites-list">
@@ -257,8 +265,12 @@
                   <p class="spec" id="popupCourse"></p>
                   <p class="place" id="popupPlace"></p>
                   <p class="age" id="popupAgeGender"></p>
+                  <p class="nextBirthday" id="popupNextBirthday"></p>
+
                   <p class="email" id="popupEmail"></p>
                   <p class="num" id="popupPhone"></p>
+                  <div class="map" id="popupMap" style="height: 200px; width: 100%;"></div>
+
               </div>
           </div>
           <div class="bonus-info">

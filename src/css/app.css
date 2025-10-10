@@ -290,6 +290,7 @@ cursor: pointer;
 
 .statistics table {
   border-collapse: collapse;
+  /* display: none; */
 }
 
 .statistics th{
@@ -321,6 +322,64 @@ font-size: 15px;
 padding: 12px;
 color: #7c7ccc;
 border-radius: 5px;
+}
+
+.chart-wrapper {
+  max-width: 500px;
+  margin: 0 auto;  /* тепер по центру */
+}
+
+#statsChart {
+  width: 100% !important;
+  height: auto !important;
+}
+
+
+
+.chart-controls {
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+  padding-top: 30px;
+  padding-bottom: 30px;
+}
+
+.chart-controls button {
+  cursor: pointer;
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 10px 20px;
+  background-color: white;
+  color: #f88a7e;
+  border: 1px solid #f88a7e;
+}
+
+
+.chart-controls button:hover {
+  color: white;
+  background-color: #f15541;
+}
+
+.task5-controls {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 15px 0;
+}
+
+.task5-controls button {
+  cursor: pointer;
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 10px 20px;
+  background-color: white;
+  color: #f88a7e;
+  border: 1px solid #f88a7e;
+}
+
+.task5-controls button:hover {
+  color: white;
+  background-color: #f15541;
 }
 
 .favorites h2 {
@@ -369,7 +428,7 @@ border-radius: 5px;
   width: 150px;
   flex: 0 0 auto;
   text-align: center; 
-  margin-right: 30px;
+  /* margin-right: 30px; */
 }
 
 .favorite-teachers .teacher-card {
